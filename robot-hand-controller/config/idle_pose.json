@@ -1,0 +1,50 @@
+{
+  "fingers": [
+    {
+      "name": "pinky",
+      "servos": [
+        { "id": 1, "signal": 900 },
+        { "id": 2, "signal": 700 },
+        { "id": 3, "signal": 1300 },
+        { "id": 4, "signal": 1200 },
+        { "id": 5, "signal": 1250 }
+      ]
+    },
+    {
+      "name": "ring",
+      "servos": [
+        { "id": 6, "signal": 1650 },
+        { "id": 7, "signal": 1300 },
+        { "id": 8, "signal": 1650 },
+        { "id": 9, "signal": 850 }
+      ]
+    },
+    {
+      "name": "middle",
+      "servos": [
+        { "id": 10, "signal": 2000 },
+        { "id": 11, "signal": 1800 },
+        { "id": 12, "signal": 1150 },
+        { "id": 13, "signal": 1200 }
+      ]
+    },
+    {
+      "name": "index",
+      "servos": [
+        { "id": 14, "signal": 1900 },
+        { "id": 15, "signal": 1800 },
+        { "id": 16, "signal": 1150 },
+        { "id": 17, "signal": 1850 }
+      ]
+    },
+    {
+      "name": "thumb",
+      "servos": [
+        { "id": 18, "signal": 1850 },
+        { "id": 19, "signal": 600 },
+        { "id": 20, "signal": 1800 },
+        { "id": 21, "signal": 1400 }
+      ]
+    }
+  ]
+}

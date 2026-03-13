@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robot Hand Simulator Client</title>
+  <style>
+    :root {
+      --bg: #edf1f5;
+      --bg-soft: #f7f9fc;
+      --panel: #ffffff;
+      --line: #d4dbe4;
+      --line-strong: #c2cad6;
+      --text: #141920;
+      --muted: #5d6674;
+      --accent: #11151a;
+      --accent-soft: #eef2f7;
+      --ok: #1f8f59;
+      --warn: #9f650b;
+      --err: #b32845;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Manrope", "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at -10% -20%, #dbe3ef 0%, transparent 62%),
+        radial-gradient(800px 500px at 110% -10%, #e8edf5 0%, transparent 58%),
+        var(--bg);
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 28px auto;
+      padding: 0 16px 40px;
+    }
+    .card {
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 16px 36px rgba(20, 25, 32, 0.08);
+      animation: riseIn .28s ease both;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: .1px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row {
+      display: grid;
+      grid-template-columns: 78px 1fr 84px 92px;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 2px;
+      border-bottom: 1px solid var(--line);
+      animation: riseIn .22s ease both;
+    }
+    .row:last-child { border-bottom: 0; }
+    .servo-id {
+      font-weight: 700;
+      font-size: 13px;
+      color: #2a3340;
+      background: var(--accent-soft);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px;
+      text-align: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #1c232d;
+    }
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-family: "JetBrains Mono", "IBM Plex Mono", "Fira Code", Menlo, monospace;
+      font-size: 12px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    input[type="number"]:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--line-strong);
+      box-shadow: 0 0 0 3px rgba(31, 38, 48, 0.08);
+    }
+    #wsPort {
+      -moz-appearance: textfield;
+    }
+    #wsPort::-webkit-outer-spin-button,
+    #wsPort::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 96px auto auto auto auto auto;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #1f2732;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: "JetBrains Mono", "IBM Plex Mono", "Fira Code", Menlo, monospace;
+      font-size: 12px;
+      transition: transform .12s ease, background-color .12s ease, border-color .12s ease;
+    }
+    button.primary {
+      background: linear-gradient(180deg, #1d232d 0%, #12171f 100%);
+      border-color: #0f141b;
+      color: #fff;
+      font-weight: 700;
+    }
+    button.warn { background: #f7f9fc; border-color: #d7dfe9; color: #293241; }
+    button.err { background: #fff1f4; border-color: #efc5d1; color: #8f2440; }
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--line-strong);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .status {
+      margin: 12px 0;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .status.ok { border-color: #b9dfcb; color: var(--ok); background: #f0faf4; }
+    .status.warn { border-color: #ecd7b3; color: var(--warn); background: #fff9ef; }
+    .status.err { border-color: #efc3cf; color: var(--err); background: #fff4f7; }
+    .grid {
+      display: grid;
+      gap: 8px;
+    }
+    .summary {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #f8fafd;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: "JetBrains Mono", "IBM Plex Mono", "Fira Code", Menlo, monospace;
+    }
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 860px) {
+      .toolbar {
+        grid-template-columns: 1fr 110px repeat(3, auto);
+      }
+      .row {
+        grid-template-columns: 72px 1fr 84px 84px;
+      }
+    }
+    @media (max-width: 620px) {
+      .card {
+        padding: 14px;
+      }
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+      #wsHost, #wsPort {
+        grid-column: 1 / -1;
+      }
+      .row {
+        grid-template-columns: 68px 1fr 84px;
+      }
+      .row .muted {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Robot Hand Simulator Client</h1>
+      <div class="muted">Этот файл открывается локально на Linux и подключается к Go-серверу по WebSocket.</div>
+
+      <div class="toolbar">
+        <input id="wsHost" type="text" placeholder="192.168.1.50">
+        <input id="wsPort" type="number" min="1" max="65535" step="1" placeholder="8081">
+        <button id="connectBtn">Connect</button>
+        <button id="disconnectBtn">Disconnect</button>
+        <button id="idleBtn">Idle</button>
+        <button id="applyBtn" class="primary">Apply</button>
+        <button id="stopBtn" class="err">Stop</button>
+      </div>
+      <div id="presetBar" class="presets"></div>
+
+      <div id="status" class="status">Not connected.</div>
+      <div id="rows" class="grid"></div>
+
+      <div class="summary">
+        `Apply` отправляет: `{"type":"move","servos":[{"id":1,"signal":...},...,{"id":21,"signal":...}]}`
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ranges = {
+      1:{min:600,max:950},2:{min:600,max:1700},3:{min:1200,max:2000},4:{min:1100,max:1900},5:{min:1100,max:2100},
+      6:{min:1100,max:2300},7:{min:1200,max:1700},8:{min:1500,max:2400},9:{min:700,max:1900},10:{min:500,max:2300},
+      11:{min:1000,max:1900},12:{min:1000,max:2000},13:{min:1000,max:2300},14:{min:1000,max:2000},15:{min:1200,max:1900},
+      16:{min:1000,max:2200},17:{min:800,max:2000},18:{min:1100,max:2000},19:{min:500,max:1000},20:{min:1000,max:1900},
+      21:{min:700,max:1500}
+    };
+
+    const presets = {
+      relaxed: {
+        name: 'Relaxed Idle',
+        values: {
+          1:900,2:700,3:1300,4:1200,5:1250,6:1650,7:1300,8:1650,9:850,10:2000,11:1800,
+          12:1150,13:1200,14:1900,15:1800,16:1150,17:1850,18:1850,19:600,20:1800,21:1400
+        }
+      },
+      open: {
+        name: 'Open Palm',
+        values: {
+          1:950,2:600,3:1200,4:1100,5:1100,6:1750,7:1200,8:1500,9:700,10:2100,11:1900,
+          12:1000,13:1000,14:1950,15:1900,16:1000,17:2000,18:2000,19:500,20:1900,21:1500
+        }
+      },
+      fist: {
+        name: 'Fist',
+        values: {
+          1:600,2:1700,3:2000,4:1900,5:2100,6:1700,7:1700,8:2400,9:1900,10:1400,11:1000,
+          12:2000,13:2300,14:1200,15:1200,16:2200,17:800,18:1100,19:1000,20:1000,21:700
+        }
+      },
+      point: {
+        name: 'Коза',
+        values: {
+          1:900,2:700,3:1300,4:1200,5:1250,6:1900,7:1700,8:2400,9:1900,10:1800,11:1000,
+          12:2000,13:2300,14:1850,15:1900,16:1000,17:2000,18:1900,19:550,20:1850,21:1450
+        }
+      },
+      ok: {
+        name: 'OK',
+        values: {
+          1:900,2:700,3:1300,4:1200,5:1250,6:1250,7:1300,8:1650,9:850,10:1400,11:1800,
+          12:1150,13:1200,14:1900,15:1300,16:1900,17:1000,18:1700,19:800,20:1200,21:800
+        }
+      },
+      pinch: {
+        name: 'Pinch',
+        values: {
+          1:600,2:1700,3:2000,4:1900,5:2100,6:1700,7:1700,8:2400,9:1900,10:1400,11:1200,
+          12:1800,13:2000,14:2000,15:1500,16:1500,17:1200,18:1700,19:900,20:1300,21:900
+        }
+      },
+      victory: {
+        name: 'Victory',
+        values: {
+          1:600,2:1700,3:2000,4:1900,5:2100,6:1700,7:1700,8:2400,9:1900,10:500,11:1900,
+          12:1000,13:1000,14:2000,15:1900,16:1000,17:2000,18:1200,19:900,20:1200,21:900
+        }
+      },
+      fixiki: {
+        name: 'Фиксики',
+        values: {
+          1:600,2:1700,3:2000,4:1900,5:2100,6:1700,7:1700,8:2400,9:1900,10:500,11:1900,
+          12:1000,13:1000,14:2000,15:1900,16:1000,17:2000,18:1900,19:550,20:1850,21:1450
+        }
+      }
+    };
+    const idleValues = presets.relaxed.values;
+
+    let ws = null;
+    const wsPath = '/ws';
+    const rowsEl = document.getElementById('rows');
+    const statusEl = document.getElementById('status');
+    const wsHostEl = document.getElementById('wsHost');
+    const wsPortEl = document.getElementById('wsPort');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const idleBtn = document.getElementById('idleBtn');
+    const applyBtn = document.getElementById('applyBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const presetBar = document.getElementById('presetBar');
+
+    function setStatus(text, kind = '') {
+      statusEl.textContent = text;
+      statusEl.className = `status ${kind}`.trim();
+    }
+
+    function hasActiveSocket(sock) {
+      return !!sock && (sock.readyState === WebSocket.OPEN || sock.readyState === WebSocket.CONNECTING);
+    }
+
+    function updateConnectionButtons() {
+      const active = hasActiveSocket(ws);
+      connectBtn.disabled = active;
+      disconnectBtn.disabled = !active;
+    }
+
+    function buildRows() {
+      rowsEl.innerHTML = '';
+      for (let id = 1; id <= 21; id += 1) {
+        const rng = ranges[id];
+        const value = idleValues[id];
+
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `
+          <div class="servo-id">S${id}</div>
+          <input id="range-${id}" type="range" min="${rng.min}" max="${rng.max}" step="1" value="${value}">
+          <input id="num-${id}" type="number" min="${rng.min}" max="${rng.max}" step="1" value="${value}">
+          <div class="muted">${rng.min}..${rng.max}</div>
+        `;
+        rowsEl.appendChild(row);
+
+        const rangeEl = row.querySelector(`#range-${id}`);
+        const numEl = row.querySelector(`#num-${id}`);
+        rangeEl.addEventListener('input', () => { numEl.value = rangeEl.value; });
+        numEl.addEventListener('input', () => {
+          const v = Number(numEl.value);
+          const clamped = Math.max(rng.min, Math.min(rng.max, Number.isFinite(v) ? v : rng.min));
+          rangeEl.value = String(clamped);
+          numEl.value = String(clamped);
+        });
+      }
+    }
+
+    function collectServos() {
+      const servos = [];
+      for (let id = 1; id <= 21; id += 1) {
+        const rng = ranges[id];
+        const numEl = document.getElementById(`num-${id}`);
+        let value = Number(numEl.value);
+        if (!Number.isFinite(value)) value = rng.min;
+        value = Math.max(rng.min, Math.min(rng.max, value));
+        servos.push({ id, signal: value });
+      }
+      return servos;
+    }
+
+    function applyIdleToControls() {
+      for (let id = 1; id <= 21; id += 1) {
+        const rng = ranges[id];
+        const value = Math.max(rng.min, Math.min(rng.max, idleValues[id]));
+        const rangeEl = document.getElementById(`range-${id}`);
+        const numEl = document.getElementById(`num-${id}`);
+        rangeEl.value = String(value);
+        numEl.value = String(value);
+      }
+    }
+
+    function applyPreset(values) {
+      for (let id = 1; id <= 21; id += 1) {
+        const rng = ranges[id];
+        const raw = values[id];
+        const value = Math.max(rng.min, Math.min(rng.max, Number.isFinite(raw) ? raw : rng.min));
+        const rangeEl = document.getElementById(`range-${id}`);
+        const numEl = document.getElementById(`num-${id}`);
+        rangeEl.value = String(value);
+        numEl.value = String(value);
+      }
+    }
+
+    function buildPresetButtons() {
+      presetBar.innerHTML = '';
+      Object.keys(presets).forEach((key) => {
+        const p = presets[key];
+        const btn = document.createElement('button');
+        btn.textContent = p.name;
+        btn.className = 'warn';
+        btn.addEventListener('click', () => applyPreset(p.values));
+        presetBar.appendChild(btn);
+      });
+    }
+
+    function connectWS() {
+      const host = wsHostEl.value.trim();
+      const portRaw = wsPortEl.value.trim();
+      if (!host) {
+        setStatus('Server IP/host is empty.', 'warn');
+        return;
+      }
+      const port = Number(portRaw);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        setStatus('Port must be in range 1..65535.', 'warn');
+        return;
+      }
+      const url = `ws://${host}:${port}${wsPath}`;
+
+      disconnectWS(false);
+
+      const conn = new WebSocket(url);
+      ws = conn;
+      updateConnectionButtons();
+      setStatus(`Connecting: ${url}`, 'warn');
+
+      conn.onopen = () => {
+        if (ws !== conn) return;
+        setStatus(`Connected: ${url}`, 'ok');
+        updateConnectionButtons();
+      };
+      conn.onclose = (ev) => {
+        if (ws !== conn) return;
+        ws = null;
+        const reason = ev && ev.reason ? ` (${ev.reason})` : '';
+        setStatus(`Disconnected${reason}.`, 'warn');
+        updateConnectionButtons();
+      };
+      conn.onerror = () => {
+        if (ws !== conn) return;
+        setStatus('WebSocket error.', 'err');
+      };
+      conn.onmessage = (ev) => {
+        if (ws !== conn) return;
+        try {
+          const msg = JSON.parse(ev.data);
+          setStatus(JSON.stringify(msg, null, 2), msg.ok ? 'ok' : 'err');
+        } catch (_) {
+          setStatus(String(ev.data), 'warn');
+        }
+      };
+    }
+
+    function disconnectWS(userInitiated = true) {
+      if (!ws) {
+        updateConnectionButtons();
+        if (userInitiated) {
+          setStatus('Already disconnected.', 'warn');
+        }
+        return;
+      }
+
+      const conn = ws;
+      ws = null;
+      updateConnectionButtons();
+      if (userInitiated) {
+        setStatus('Disconnected by user.', 'warn');
+      }
+      try {
+        conn.close(1000, userInitiated ? 'client disconnect' : 'replace connection');
+      } catch (_) {
+      }
+    }
+
+    function sendPayload(payload) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        setStatus('WebSocket not connected.', 'warn');
+        return;
+      }
+      ws.send(JSON.stringify(payload));
+    }
+
+    connectBtn.addEventListener('click', connectWS);
+    disconnectBtn.addEventListener('click', () => disconnectWS(true));
+    idleBtn.addEventListener('click', () => applyIdleToControls());
+    applyBtn.addEventListener('click', () => sendPayload({ type: 'move', servos: collectServos() }));
+    stopBtn.addEventListener('click', () => sendPayload({ type: 'stop' }));
+
+    wsHostEl.value = '';
+    wsPortEl.value = '';
+    buildRows();
+    buildPresetButtons();
+    applyPreset(presets.relaxed.values);
+    updateConnectionButtons();
+    setStatus('Ready. Set server IP and port, then Connect.', 'warn');
+  </script>
+</body>
+</html>
